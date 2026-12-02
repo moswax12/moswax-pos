@@ -80,14 +80,32 @@ async function rPL(){
   +'</table></div></div>';
 }
 
-/* Dashboard: add Today profit card */
+/* Today's expenses (journal lines on Expense accounts, excluding Cost of Goods) */
+async function expToday(){
+  const jrn=await gA('journal'),ac=await gA('accounts');
+  const am={};ac.forEach(a=>am[a.id]=a);
+  let t=0;
+  jrn.forEach(j=>{
+    if(!inP(j.date,'today'))return;
+    j.lines.forEach(l=>{
+      const a=am[l.ai];
+      if(a&&a.t==='Expense'&&a.n!=='Cost of Goods')t+=(l.dr||0)-(l.cr||0);
+    });
+  });
+  return pr2(t);
+}
+
+/* Dashboard: Today profit + Today expenses cards */
 const _rDash=rDash;
 rDash=async function(el){
   await _rDash(el);
   try{
     const t=sumP(await profitData(),'today');
+    const ex=await expToday();
     const box=el.querySelector('.cds');
-    if(box)box.insertAdjacentHTML('beforeend','<div class="cd"><div class="cl">Today profit</div><div class="cv '+(t.gp>=0?'g':'r')+'">'+fmt(t.gp)+'</div></div>');
+    if(box)box.insertAdjacentHTML('beforeend',
+      '<div class="cd"><div class="cl">Today profit</div><div class="cv '+(t.gp>=0?'g':'r')+'">'+fmt(t.gp)+'</div></div>'
+     +'<div class="cd"><div class="cl">Today expenses</div><div class="cv r">'+fmt(ex)+'</div></div>');
   }catch(e){}
 };
 
