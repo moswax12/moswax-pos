@@ -95,20 +95,38 @@ async function expToday(){
   return pr2(t);
 }
 
-/* Dashboard: Today profit + Today expenses cards */
+/* Shop stock value (only items currently in stock) */
+async function stockValue(){
+  const pr=await gA('products');
+  let cost=0,sell=0,nocost=0;
+  pr.forEach(p=>{
+    const q=Number(p.stock)||0;
+    if(q<=0)return;
+    cost+=q*(Number(p.cost)||0);
+    sell+=q*(Number(p.price)||0);
+    if(!p.cost)nocost++;
+  });
+  return{cost:pr2(cost),sell:pr2(sell),profit:pr2(sell-cost),nocost:nocost};
+}
+
+/* Dashboard: Today profit, Today expenses, Stock value cards */
 const _rDash=rDash;
 rDash=async function(el){
   await _rDash(el);
   try{
     const t=sumP(await profitData(),'today');
     const ex=await expToday();
+    const sv=await stockValue();
     const box=el.querySelector('.cds');
     if(box)box.insertAdjacentHTML('beforeend',
       '<div class="cd"><div class="cl">Today profit</div><div class="cv '+(t.gp>=0?'g':'r')+'">'+fmt(t.gp)+'</div></div>'
-     +'<div class="cd"><div class="cl">Today expenses</div><div class="cv r">'+fmt(ex)+'</div></div>');
+     +'<div class="cd"><div class="cl">Today expenses</div><div class="cv r">'+fmt(ex)+'</div></div>'
+     +'<div class="cd"><div class="cl">Stock value (cost)</div><div class="cv">'+fmt(sv.cost)+'</div></div>'
+     +'<div class="cd"><div class="cl">Stock value (selling)</div><div class="cv">'+fmt(sv.sell)+'</div></div>'
+     +'<div class="cd"><div class="cl">Potential profit</div><div class="cv '+(sv.profit>=0?'g':'r')+'">'+fmt(sv.profit)+'</div></div>');
+    if(box&&sv.nocost)box.insertAdjacentHTML('afterend','<div class="al al-w">⚠️ '+sv.nocost+' product(s) in stock have no cost price, so the cost value is understated. Add their cost in Inventory.</div>');
   }catch(e){}
 };
-
 /* Finance overview: add This month profit card */
 const _rFin=rFin;
 rFin=async function(el){
