@@ -1,3 +1,7 @@
+(function(){
+if(window.__reverseLoaded)return;
+window.__reverseLoaded=true;
+
 let rvBusy=false;
 const rvx=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rvAdmin=()=>!!(CU&&CU.role==='admin');
@@ -8,7 +12,6 @@ async function openSalesLog(){
    '<button class="bo" onclick="cM()">Close</button>');
   await slRender();
 }
-
 async function slRender(){
   const b=document.getElementById('slB');if(!b)return;
   const q=(document.getElementById('slQ')?document.getElementById('slQ').value:'').toLowerCase();
@@ -29,12 +32,10 @@ async function slRender(){
       +tag+'<div style="margin-top:4px">'+btn+'</div></div>';
   }).join('')||'<div style="text-align:center;color:var(--tx2);padding:14px">No sales found</div>';
 }
-
 async function rvView(id){
   const s=await gO('sales',id);
   if(s)await shR(s);
 }
-
 async function rvAsk(id){
   if(!rvAdmin())return toast('Only Admin can reverse a sale');
   const s=await gO('sales',id);
@@ -48,7 +49,6 @@ async function rvAsk(id){
   +'<div class="f"><label>Your admin password *</label><input id="rvP" type="password" autocomplete="off"></div>',
   '<button class="bd" onclick="rvDo('+id+')">↩️ Reverse sale</button><button class="bo" onclick="openSalesLog()">Back</button>');
 }
-
 async function rvDo(id){
   if(rvBusy)return;
   if(!rvAdmin())return toast('Only Admin can reverse a sale');
@@ -65,11 +65,9 @@ async function rvDo(id){
     const items=(await gA('saleItems')).filter(i=>i.saleId===id);
     const now=new Date().toISOString();
     const rrn='REV-'+o.rn;
-
     const rid=await aO('sales',{rn:rrn,date:now,cashier:CU.name,customer:o.customer,subtotal:-o.subtotal,tax:-o.tax,total:-o.total,pm:o.pm,ic:o.ic,reversalOf:id,reverseReason:reason});
     o.reversed=true;o.reversalId=rid;o.reversedBy=CU.name;o.reversedAt=now;o.reverseReason=reason;
     await pO('sales',o);
-
     let gone=0;
     for(const i of items){
       const line={saleId:rid,productId:i.productId,name:i.name,price:i.price,qty:-i.qty,total:-i.total};
@@ -82,12 +80,10 @@ async function rvDo(id){
         await aO('invLog',{productId:i.productId,pn:i.name,type:'in',qty:i.qty,date:now,user:CU.name,ref:'Reversal of '+o.rn});
       }else gone++;
     }
-
     const jr=(await gA('journal')).filter(j=>j.ref===o.rn&&String(j.desc).indexOf('Sale ')===0);
     for(const j of jr){
       await aO('journal',{date:now,desc:'Reversal of '+o.rn,lines:j.lines.map(l=>({ai:l.ai,an:l.an,dr:l.cr,cr:l.dr})),ref:rrn,by:CU.name});
     }
-
     toast('Sale reversed'+(gone?' ('+gone+' deleted product(s) not restocked)':''));
     go('finance');
     await openSalesLog();
@@ -98,7 +94,6 @@ async function rvDo(id){
   }
 }
 
-/* Order counts should not count reversed sales or reversal entries */
 function rvFixOrders(root,n){
   root.querySelectorAll('.cd').forEach(c=>{
     const l=c.querySelector('.cl'),v=c.querySelector('.cv');
@@ -106,9 +101,9 @@ function rvFixOrders(root,n){
   });
 }
 
-const _rDash2=rDash;
-rDash=async function(el){
-  await _rDash2(el);
+const oldDash2=window.rDash;
+window.rDash=async function(el){
+  await oldDash2(el);
   try{
     const td=new Date().toDateString();
     const n=(await gA('sales')).filter(s=>!s.reversalOf&&!s.reversed&&new Date(s.date).toDateString()===td).length;
@@ -116,9 +111,9 @@ rDash=async function(el){
   }catch(e){}
 };
 
-const _rFin2=rFin;
-rFin=async function(el){
-  await _rFin2(el);
+const oldFin2=window.rFin;
+window.rFin=async function(el){
+  await oldFin2(el);
   try{
     const h=el.querySelector('h2');
     if(h&&rvAdmin())h.insertAdjacentHTML('afterend','<div style="margin-bottom:8px"><button class="bd sm" onclick="openSalesLog()">↩️ Reverse a sale</button></div>');
@@ -127,3 +122,10 @@ rFin=async function(el){
     if(f0)rvFixOrders(f0,n);
   }catch(e){}
 };
+
+window.openSalesLog=openSalesLog;
+window.slRender=slRender;
+window.rvView=rvView;
+window.rvAsk=rvAsk;
+window.rvDo=rvDo;
+})();
