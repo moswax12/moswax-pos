@@ -1,3 +1,7 @@
+(function(){
+if(window.__profitLoaded)return;
+window.__profitLoaded=true;
+
 const hx=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pr2=n=>Math.round((Number(n)||0)*100)/100;
 function inP(d,p){
@@ -79,8 +83,9 @@ async function rPL(){
   +(!list.length?'<tr><td colspan="6" style="text-align:center;color:var(--tx2)">No sales in this period</td></tr>':'')
   +'</table></div></div>';
 }
+window.rPL=rPL;
 
-/* Today's expenses (journal lines on Expense accounts, excluding Cost of Goods) */
+/* Today's expenses (Expense accounts, excluding Cost of Goods) */
 async function expToday(){
   const jrn=await gA('journal'),ac=await gA('accounts');
   const am={};ac.forEach(a=>am[a.id]=a);
@@ -95,7 +100,7 @@ async function expToday(){
   return pr2(t);
 }
 
-/* Shop stock value (only items currently in stock) */
+/* Shop stock value (only items in stock) */
 async function stockValue(){
   const pr=await gA('products');
   let cost=0,sell=0,nocost=0;
@@ -109,10 +114,10 @@ async function stockValue(){
   return{cost:pr2(cost),sell:pr2(sell),profit:pr2(sell-cost),nocost:nocost};
 }
 
-/* Dashboard: Today profit, Today expenses, Stock value cards */
-const _rDash=rDash;
-rDash=async function(el){
-  await _rDash(el);
+/* Dashboard cards */
+const oldDash=window.rDash;
+window.rDash=async function(el){
+  await oldDash(el);
   try{
     const t=sumP(await profitData(),'today');
     const ex=await expToday();
@@ -127,13 +132,15 @@ rDash=async function(el){
     if(box&&sv.nocost)box.insertAdjacentHTML('afterend','<div class="al al-w">⚠️ '+sv.nocost+' product(s) in stock have no cost price, so the cost value is understated. Add their cost in Inventory.</div>');
   }catch(e){}
 };
-/* Finance overview: add This month profit card */
-const _rFin=rFin;
-rFin=async function(el){
-  await _rFin(el);
+
+/* Finance overview: month profit card */
+const oldFin=window.rFin;
+window.rFin=async function(el){
+  await oldFin(el);
   try{
     const t=sumP(await profitData(),'month');
     const box=el.querySelector('#fT0 .cds');
     if(box)box.insertAdjacentHTML('beforeend','<div class="cd"><div class="cl">Month profit</div><div class="cv '+(t.gp>=0?'g':'r')+'">'+fmt(t.gp)+'</div></div>');
   }catch(e){}
 };
+})();
