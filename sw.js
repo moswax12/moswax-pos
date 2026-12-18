@@ -1,5 +1,5 @@
-const C='mx10';
-const U=['./','./index.html','./app.js','./pos.js','./inv.js','./fin.js','./usr.js','./set.js','./profit.js','./reverse.js','./manifest.json'];
+const C='mx11';
+const U=['./','./index.html','./app.js','./pos.js','./inv.js','./fin.js','./usr.js','./set.js','./profit.js','./reverse.js','./money.js','./manifest.json'];
 self.addEventListener('install',e=>{
   e.waitUntil(
     caches.open(C)
